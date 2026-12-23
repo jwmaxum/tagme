@@ -1,0 +1,24 @@
+// This init script is used only for the staging build. Sign the generated files
+// outside of Gradle so Gradle and Metro never receive the upload key password.
+gradle.beforeProject { app ->
+    if (app.path == ':app') {
+        app.pluginManager.withPlugin('com.android.application') {
+            app.androidComponents.finalizeDsl { config ->
+                if (config.defaultConfig.applicationId != 'tagme.bazier.stage') {
+                    throw new GradleException("Unexpected application ID")
+                }
+                config.buildTypes.getByName('release').signingConfig = null
+                config.defaultConfig.versionCode = Integer.parseInt(System.getenv('TAGME_BUILD_NUMBER'))
+                if (File.separator == '\\') {
+                    // The SDK's Ninja 1.10 cannot stat long RN codegen object names.
+                    // Shorten them in CMake and bound simultaneous clang processes.
+                    config.defaultConfig.externalNativeBuild.cmake.arguments.addAll([
+                        '-DCMAKE_OBJECT_PATH_MAX=240',
+                        '-DCMAKE_JOB_POOLS=staging_compile=2',
+                        '-DCMAKE_JOB_POOL_COMPILE=staging_compile'
+                    ])
+                }
+            }
+        }
+    }
+}

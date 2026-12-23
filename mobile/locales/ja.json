@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "選択した名刺の写真を読み取ります。",
+    "NSPhotoLibraryAddUsageDescription": "QRコード入りの名刺を写真に保存します。",
+    "NSCameraUsageDescription": "名刺の撮影や相手の名刺QRコードの読み取りにカメラを使用します。",
+    "NSLocationWhenInUseUsageDescription": "アプリの使用中に現在地を使い、周辺の1次・2次のつながりの人数を方角別に表示します。",
+    "NSContactsUsageDescription": "読み取った名刺を連絡先に保存するためにアクセスします。"
+  }
+}

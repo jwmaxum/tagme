@@ -1,0 +1,10 @@
+BEGIN:VCARD
+VERSION:3.0
+N:;김지수;;;
+FN:김지수
+NICKNAME:Jisoo Kim
+ORG:Studio Seoul
+TITLE:디자이너
+TEL;TYPE=CELL:+82 10 0000 0000
+EMAIL;TYPE=INTERNET,WORK:jisoo@example.test
+END:VCARD

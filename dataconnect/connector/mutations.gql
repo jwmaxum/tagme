@@ -1,0 +1,283 @@
+# TagMe — Authorized SQL Connect Mutations
+
+# 1. Create or update authenticated user's profile
+mutation UpsertMyProfile(
+  $displayName: String!
+  $email: String!
+  $avatarUrl: String
+  $allowSecondDegreeUnlock: Boolean!
+) @auth(level: USER) {
+  userProfile_upsert(
+    data: {
+      uid_expr: "auth.uid"
+      displayName: $displayName
+      email: $email
+      avatarUrl: $avatarUrl
+      allowSecondDegreeUnlock: $allowSecondDegreeUnlock
+      updatedAt_expr: "request.time"
+    }
+  )
+}
+
+# 2. Record or update a user's legal / privacy / network-sharing consent
+mutation RecordUserConsent(
+  $consentType: ConsentType!
+  $policyVersion: String!
+  $accepted: Boolean!
+) @auth(level: USER) {
+  userConsent_upsert(
+    data: {
+      userUid_expr: "auth.uid"
+      consentType: $consentType
+      policyVersion: $policyVersion
+      accepted: $accepted
+      acceptedAt_expr: "request.time"
+    }
+  )
+}
+
+# 3. Create a business card owned by the authenticated user
+mutation CreateMyCard(
+  $name: String!
+  $title: String
+  $department: String
+  $company: String!
+  $phone: String!
+  $email: String!
+  $website: String
+  $address: String
+  $locationTag: String
+  $locationLat: Float
+  $locationLng: Float
+  $originalImagePath: String
+  $qrCardImagePath: String
+  $isPrimary: Boolean!
+) @auth(level: USER) {
+  userCard_insert(
+    data: {
+      ownerId_expr: "auth.uid"
+      name: $name
+      title: $title
+      department: $department
+      company: $company
+      phone: $phone
+      email: $email
+      website: $website
+      address: $address
+      locationTag: $locationTag
+      locationLat: $locationLat
+      locationLng: $locationLng
+      originalImagePath: $originalImagePath
+      qrCardImagePath: $qrCardImagePath
+      isPrimary: $isPrimary
+    }
+  )
+}
+
+# 4. Update own business card (enforces ownerId == auth.uid)
+mutation UpdateMyCard(
+  $id: UUID!
+  $name: String
+  $title: String
+  $department: String
+  $company: String
+  $phone: String
+  $email: String
+  $website: String
+  $address: String
+  $locationTag: String
+  $locationLat: Float
+  $locationLng: Float
+  $qrCardImagePath: String
+) @auth(level: USER) {
+  userCard_update(
+    first: {
+      where: {
+        id: { eq: $id }
+        ownerId: { eq_expr: "auth.uid" }
+      }
+    }
+    data: {
+      name: $name
+      title: $title
+      department: $department
+      company: $company
+      phone: $phone
+      email: $email
+      website: $website
+      address: $address
+      locationTag: $locationTag
+      locationLat: $locationLat
+      locationLng: $locationLng
+      qrCardImagePath: $qrCardImagePath
+      updatedAt_expr: "request.time"
+    }
+  )
+}
+
+# 5. Block another user (immediately removes them from 1st/2nd-degree graph)
+mutation BlockUser($blockedUid: String!, $reason: String) @auth(level: USER) {
+  userBlock_upsert(
+    data: {
+      blockerUid_expr: "auth.uid"
+      blockedUid: $blockedUid
+      reason: $reason
+      createdAt_expr: "request.time"
+    }
+  )
+}
+
+# 6. Unblock a previously blocked user
+mutation UnblockUser($blockedUid: String!) @auth(level: USER) {
+  userBlock_delete(
+    key: {
+      blockerUid_expr: "auth.uid"
+      blockedUid: $blockedUid
+    }
+  )
+}
+
+# ------------------------------------------------------------------
+# SERVER-ONLY OPERATIONS (NO_ACCESS — Admin SDK / Cloud Functions only)
+# ------------------------------------------------------------------
+
+# 7. Server-verified mutual QR card exchange
+mutation AdminUpsertCardExchange(
+  $userAUid: String!
+  $userBUid: String!
+  $aCardId: UUID
+  $bCardId: UUID
+  $aTaggedB: Boolean!
+  $bTaggedA: Boolean!
+  $status: ExchangeStatus!
+  $locationTag: String
+  $metLat: Float
+  $metLng: Float
+) @auth(level: NO_ACCESS) {
+  cardExchange_upsert(
+    data: {
+      userAUid: $userAUid
+      userBUid: $userBUid
+      aCardId: $aCardId
+      bCardId: $bCardId
+      aTaggedB: $aTaggedB
+      bTaggedA: $bTaggedA
+      status: $status
+      locationTag: $locationTag
+      metLat: $metLat
+      metLng: $metLng
+      updatedAt_expr: "request.time"
+    }
+  )
+}
+
+# 8. Server-verified atomic credit grant after IAP receipt validation
+mutation AdminGrantCredits(
+  $userUid: String!
+  $delta: Int!
+  $balanceAfter: Int!
+  $idempotencyKey: String!
+  $storePlatform: String!
+  $storeTransactionId: String!
+  $productId: String!
+) @auth(level: NO_ACCESS) @transaction {
+  creditWallet_upsert(
+    data: {
+      userUid: $userUid
+      balance: $balanceAfter
+      updatedAt_expr: "request.time"
+    }
+  )
+  creditLedger_insert(
+    data: {
+      userUid: $userUid
+      entryType: IAP_PURCHASE
+      delta: $delta
+      balanceAfter: $balanceAfter
+      idempotencyKey: $idempotencyKey
+      storePlatform: $storePlatform
+      storeTransactionId: $storeTransactionId
+      productId: $productId
+    }
+  )
+}
+
+# 9. Server-verified atomic 2nd-degree unlock + credit debit
+mutation AdminRecordSecondDegreeUnlock(
+  $requesterUid: String!
+  $targetUid: String!
+  $bridgeUid: String!
+  $targetCardId: UUID!
+  $creditsSpent: Int!
+  $balanceAfter: Int!
+  $idempotencyKey: String!
+) @auth(level: NO_ACCESS) @transaction {
+  creditWallet_update(
+    key: { userUid: $requesterUid }
+    data: {
+      balance: $balanceAfter
+      updatedAt_expr: "request.time"
+    }
+  )
+  secondDegreeUnlock_insert(
+    data: {
+      requesterUid: $requesterUid
+      targetUid: $targetUid
+      bridgeUid: $bridgeUid
+      targetCardId: $targetCardId
+      creditsSpent: $creditsSpent
+    }
+  )
+  creditLedger_insert(
+    data: {
+      userUid: $requesterUid
+      entryType: SECOND_DEGREE_UNLOCK
+      delta: -1
+      balanceAfter: $balanceAfter
+      idempotencyKey: $idempotencyKey
+    }
+  )
+}
+
+# 10. Admin-only pricing update (0..1000 Credits, 1 cent = 1 Credit)
+mutation AdminUpdatePricingConfig(
+  $requestCreditCost: Int!
+  $updatedByUid: String!
+) @auth(level: NO_ACCESS) {
+  appPricingConfig_upsert(
+    data: {
+      configKey: "default"
+      requestCreditCost: $requestCreditCost
+      usdCentsPerCredit: 1
+      updatedByUid: $updatedByUid
+      updatedAt_expr: "request.time"
+    }
+  )
+}
+
+# 11. Server-only upsert for 2nd-degree ContactRequest (Request -> Approval flow)
+mutation AdminUpsertContactRequest(
+  $requesterUid: String!
+  $targetUid: String!
+  $bridgeUid: String!
+  $requesterCardId: UUID
+  $targetCardId: UUID!
+  $status: ContactRequestStatus!
+  $creditsCharged: Int!
+  $message: String
+) @auth(level: NO_ACCESS) {
+  contactRequest_upsert(
+    data: {
+      requesterUid: $requesterUid
+      targetUid: $targetUid
+      bridgeUid: $bridgeUid
+      requesterCardId: $requesterCardId
+      targetCardId: $targetCardId
+      status: $status
+      creditsCharged: $creditsCharged
+      message: $message
+      requestedAt_expr: "request.time"
+    }
+  )
+}
+

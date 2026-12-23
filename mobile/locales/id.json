@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Baca detail pada foto kartu yang dipilih.",
+    "NSPhotoLibraryAddUsageDescription": "Simpan kartu dengan kode QR ke galeri.",
+    "NSCameraUsageDescription": "TagMe menggunakan kamera untuk memotret kartu nama dan memindai kode QR orang lain.",
+    "NSLocationWhenInUseUsageDescription": "Saat aplikasi digunakan, lokasi Anda membantu menghitung koneksi tingkat pertama dan kedua di sekitar menurut arah.",
+    "NSContactsUsageDescription": "TagMe mengakses kontak untuk menyimpan kartu nama yang dipindai."
+  }
+}

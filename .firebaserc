@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "tagme-fe380",
+    "staging": "tagme-fe380",
+    "legacy": "tagme-40259"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Lire la carte sur la photo choisie.",
+    "NSPhotoLibraryAddUsageDescription": "Enregistrer la carte avec son QR dans Photos.",
+    "NSCameraUsageDescription": "TagMe utilise la caméra pour photographier les cartes de visite et lire les codes QR.",
+    "NSLocationWhenInUseUsageDescription": "Pendant l’utilisation, votre position permet de compter vos relations proches des premier et deuxième degrés par direction.",
+    "NSContactsUsageDescription": "TagMe accède à vos contacts pour enregistrer la carte que vous avez scannée."
+  }
+}

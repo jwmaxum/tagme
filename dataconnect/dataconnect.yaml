@@ -1,0 +1,12 @@
+specVersion: "v1"
+serviceId: "tagme-sql-connect"
+location: "asia-northeast3"
+schema:
+  source: "./schema"
+  datasource:
+    postgresql:
+      database: "tagme_db"
+      cloudSql:
+        instanceId: "tagme-fe380-sql"
+      schemaValidation: "COMPATIBLE"
+connectorDirs: ["./connector"]

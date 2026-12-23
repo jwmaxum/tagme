@@ -1,0 +1,25 @@
+import type { Dictionary } from "./catalog";
+
+export const shell: Dictionary = {
+  "자동 감지": ["Auto-detect","自動検出","自动检测","自動偵測","Deteksi otomatis","Detección automática","Détection automatique","اكتشاف تلقائي"],
+  "언어": ["Language","言語","语言","語言","Bahasa","Idioma","Langue","اللغة"],
+  "기기 언어에 맞춰 표시합니다.": ["Use the language of this device.","端末の言語に合わせます。","使用设备语言。","跟隨裝置語言。","Ikuti bahasa perangkat ini.","Usar el idioma del dispositivo.","Utiliser la langue de l’appareil.","استخدام لغة هذا الجهاز."],
+  "언어 설정을 저장하지 못했습니다.": ["Could not save language preferences.","言語設定を保存できませんでした。","无法保存语言设置。","無法儲存語言設定。","Pengaturan bahasa gagal disimpan.","No se pudo guardar el idioma.","Impossible d’enregistrer la langue.","تعذّر حفظ إعدادات اللغة."],
+  "스테이징 · 테스트 정보만 입력해 주세요": ["Staging · Use test data only","テスト環境 · テスト情報のみ入力してください","测试环境 · 仅使用测试数据","測試環境 · 僅使用測試資料","Staging · Gunakan data uji saja","Pruebas · Solo datos de prueba","Test · Données fictives uniquement","بيئة اختبار · استخدم بيانات تجريبية فقط"],
+  "연결을 확인해 주세요": ["Check your connection","接続を確認してください","请检查网络连接","請檢查網路連線","Periksa koneksi Anda","Comprueba tu conexión","Vérifiez votre connexion","تحقق من الاتصال"],
+  "계정 서비스를 시작하지 못했습니다.": ["Could not start account services.","アカウントサービスを起動できませんでした。","无法启动账户服务。","無法啟動帳號服務。","Layanan akun gagal dimulai.","No se pudo iniciar el servicio de cuentas.","Impossible de lancer le service de compte.","تعذّر بدء خدمة الحساب."],
+  "다시 시도": ["Try again","再試行","重试","重試","Coba lagi","Reintentar","Réessayer","إعادة المحاولة"],
+  "계정 정보를 확인하고 있어요.": ["Checking your account…","アカウントを確認中です。","正在检查账户…","正在檢查帳號…","Memeriksa akun…","Comprobando tu cuenta…","Vérification de votre compte…","جارٍ التحقق من الحساب…"],
+  "명함 저장을 마치지 못했어요": ["Could not finish saving your card","名刺の保存が完了しませんでした","名片保存未完成","名片儲存未完成","Kartu nama belum tersimpan","No se pudo guardar tu tarjeta","Enregistrement de la carte incomplet","لم يكتمل حفظ بطاقتك"],
+  "명함을 불러오지 못했어요": ["Could not load your card","名刺を読み込めませんでした","无法加载名片","無法載入名片","Kartu nama tidak dapat dimuat","No se pudo cargar tu tarjeta","Impossible de charger votre carte","تعذّر تحميل بطاقتك"],
+  "로그인 상태입니다. 다시 가입할 필요가 없습니다.": ["You’re signed in. No need to sign up again.","ログイン済みです。再登録は不要です。","已登录，无需重新注册。","已登入，無須重新註冊。","Anda sudah masuk. Tidak perlu mendaftar lagi.","Ya has iniciado sesión. No hace falta registrarte de nuevo.","Vous êtes connecté. Inutile de vous réinscrire.","لقد سجلت الدخول. لا حاجة لإنشاء حساب آخر."],
+  "필수 동의 항목을 모두 확인해 주세요.": ["Review all required agreements.","必須項目をすべて確認してください。","请确认所有必选同意项。","請確認所有必要同意事項。","Periksa semua persetujuan wajib.","Revisa todos los consentimientos obligatorios.","Vérifiez les consentements obligatoires.","راجع جميع الموافقات المطلوبة."],
+  "이메일 형식을 확인해 주세요.": ["Check the email format.","メールアドレスの形式を確認してください。","请检查邮箱格式。","請檢查電子郵件格式。","Periksa format email.","Revisa el formato del correo.","Vérifiez le format de l’adresse e-mail.","تحقق من صيغة البريد الإلكتروني."],
+  "웹사이트 주소는 https:// 또는 http://로 시작해야 합니다.": ["Start the web address with https:// or http://.","URLは https:// または http:// で始めてください。","网址须以 https:// 或 http:// 开头。","網址須以 https:// 或 http:// 開頭。","Awali alamat web dengan https:// atau http://.","La URL debe comenzar por https:// o http://.","L’adresse doit commencer par https:// ou http://.","يجب أن يبدأ العنوان بـ https:// أو http://."],
+  "{field} 항목을 입력해 주세요.": ["Enter a value for {field}.","「{field}」を入力してください。","请输入{field}。","請輸入{field}。","Isi kolom {field}.","Completa el campo «{field}».","Renseignez le champ « {field} ».","أدخل قيمة الحقل «{field}»."],
+  "{field} 항목은 줄바꿈 없이 {max}자 이내로 입력해 주세요.": ["Use up to {max} characters on one line for {field}.","「{field}」は改行せず{max}文字以内で入力してください。","{field}限{max}个字符，不可换行。","{field}限{max}個字元，不可換行。","Isi {field} dalam satu baris, maksimal {max} karakter.","Usa una sola línea de hasta {max} caracteres en «{field}».","Limitez « {field} » à {max} caractères sur une ligne.","اكتب «{field}» في سطر واحد بحد أقصى {max} حرفًا."],
+  "추가 이름": ["Additional name","別名","其他姓名","其他姓名","Nama tambahan","Otro nombre","Autre nom","اسم إضافي"],
+  "회사·소속": ["Organization","会社・所属","公司或机构","公司或機構","Organisasi","Organización","Organisation","المؤسسة"],
+  "위치 태그": ["Location tag","位置タグ","位置标签","位置標籤","Tag lokasi","Etiqueta de ubicación","Lieu","وسم الموقع"],
+  "부서": ["Department","部署","部门","部門","Departemen","Departamento","Service","القسم"],
+};

@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "قراءة بيانات البطاقة في الصورة التي تختارها.",
+    "NSPhotoLibraryAddUsageDescription": "حفظ البطاقة مع رمز QR في الصور.",
+    "NSCameraUsageDescription": "يستخدم TagMe الكاميرا لتصوير بطاقات العمل ومسح رمز QR على بطاقة الشخص الآخر.",
+    "NSLocationWhenInUseUsageDescription": "أثناء استخدام التطبيق، يُستخدم موقعك لحساب عدد المعارف القريبين من الدرجتين الأولى والثانية في كل اتجاه.",
+    "NSContactsUsageDescription": "يصل TagMe إلى جهات الاتصال لحفظ بطاقة العمل التي مسحتها."
+  }
+}

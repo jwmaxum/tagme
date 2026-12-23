@@ -1,0 +1,182 @@
+# TagMe — Firebase SQL Connect (PostgreSQL) Schema
+# Manages relational identity, consent audit logs, business cards,
+# mutual 1st-degree exchanges, 2nd-degree mutual-overlap discovery,
+# bilateral user blocks, credit wallet/ledger, and paid 2nd-degree unlocks.
+
+enum ConsentType {
+  TERMS_OF_SERVICE
+  PRIVACY_POLICY
+  NETWORK_SHARING
+  SECOND_DEGREE_CONTACT_UNLOCK
+  LOCATION_TAGGING
+}
+
+enum ExchangeStatus {
+  PENDING
+  MUTUAL
+  REVOKED
+}
+
+enum LedgerEntryType {
+  IAP_PURCHASE
+  SECOND_DEGREE_UNLOCK
+  CONTACT_REQUEST_ESCROW
+  REFUND
+  ADMIN_ADJUSTMENT
+}
+
+enum ContactRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+type UserProfile @table(key: "uid") {
+  uid: String! @default(expr: "auth.uid")
+  displayName: String! @col(dataType: "varchar(120)")
+  email: String! @unique @col(dataType: "varchar(255)")
+  avatarUrl: String
+  allowSecondDegreeUnlock: Boolean! @default(value: true)
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type UserConsent @table(key: ["userUid", "consentType", "policyVersion"]) {
+  user: UserProfile! @ref(fields: "userUid", references: "uid")
+  userUid: String! @default(expr: "auth.uid")
+  consentType: ConsentType!
+  policyVersion: String! @col(dataType: "varchar(32)")
+  accepted: Boolean! @default(value: false)
+  acceptedAt: Timestamp! @default(expr: "request.time")
+  revokedAt: Timestamp
+}
+
+type UserCard @table @index(fields: ["ownerId", "isPrimary"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  owner: UserProfile! @ref(fields: "ownerId", references: "uid")
+  ownerId: String! @default(expr: "auth.uid")
+  name: String! @col(dataType: "varchar(120)")
+  title: String @col(dataType: "varchar(120)")
+  department: String @col(dataType: "varchar(120)")
+  company: String! @col(dataType: "varchar(160)")
+  phone: String! @col(dataType: "varchar(64)")
+  email: String! @col(dataType: "varchar(255)")
+  website: String @col(dataType: "varchar(255)")
+  address: String
+  locationTag: String @col(dataType: "varchar(160)")
+  locationLat: Float
+  locationLng: Float
+  originalImagePath: String
+  qrCardImagePath: String
+  qrSignatureVersion: Int! @default(value: 1)
+  isPrimary: Boolean! @default(value: true)
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+# Canonical undirected pair (userAUid < userBUid) for 1st-degree connections.
+# status becomes MUTUAL only when both aTaggedB and bTaggedA are true.
+type CardExchange
+  @table(key: ["userAUid", "userBUid"])
+  @index(fields: ["userAUid", "status"])
+  @index(fields: ["userBUid", "status"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  userA: UserProfile! @ref(fields: "userAUid", references: "uid")
+  userAUid: String!
+  userB: UserProfile! @ref(fields: "userBUid", references: "uid")
+  userBUid: String!
+  aCard: UserCard @ref(fields: "aCardId", references: "id")
+  aCardId: UUID
+  bCard: UserCard @ref(fields: "bCardId", references: "id")
+  bCardId: UUID
+  aTaggedB: Boolean! @default(value: false)
+  bTaggedA: Boolean! @default(value: false)
+  status: ExchangeStatus! @default(value: PENDING)
+  locationTag: String @col(dataType: "varchar(160)")
+  metLat: Float
+  metLng: Float
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type UserBlock @table(key: ["blockerUid", "blockedUid"]) {
+  blocker: UserProfile! @ref(fields: "blockerUid", references: "uid")
+  blockerUid: String! @default(expr: "auth.uid")
+  blocked: UserProfile! @ref(fields: "blockedUid", references: "uid")
+  blockedUid: String!
+  reason: String @col(dataType: "varchar(255)")
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type CreditWallet @table(key: "userUid") {
+  user: UserProfile! @ref(fields: "userUid", references: "uid")
+  userUid: String!
+  balance: Int! @default(value: 0)
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type CreditLedger @table @index(fields: ["userUid", "createdAt"], order: [ASC, DESC]) {
+  id: UUID! @default(expr: "uuidV4()")
+  user: UserProfile! @ref(fields: "userUid", references: "uid")
+  userUid: String!
+  entryType: LedgerEntryType!
+  delta: Int!
+  balanceAfter: Int!
+  idempotencyKey: String! @unique @col(dataType: "varchar(128)")
+  storePlatform: String @col(dataType: "varchar(32)")
+  storeTransactionId: String @col(dataType: "varchar(128)")
+  productId: String @col(dataType: "varchar(64)")
+  referenceUnlockId: UUID
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type SecondDegreeUnlock
+  @table
+  @unique(fields: ["requesterUid", "targetUid"])
+  @index(fields: ["requesterUid", "unlockedAt"], order: [ASC, DESC]) {
+  id: UUID! @default(expr: "uuidV4()")
+  requester: UserProfile! @ref(fields: "requesterUid", references: "uid")
+  requesterUid: String!
+  target: UserProfile! @ref(fields: "targetUid", references: "uid")
+  targetUid: String!
+  bridgeUser: UserProfile! @ref(fields: "bridgeUid", references: "uid")
+  bridgeUid: String!
+  targetCard: UserCard! @ref(fields: "targetCardId", references: "id")
+  targetCardId: UUID!
+  creditsSpent: Int! @default(value: 1)
+  unlockedAt: Timestamp! @default(expr: "request.time")
+}
+
+# Singleton pricing config controlled by Admins (0..1000 Credits, 1 cent = 1 Credit)
+type AppPricingConfig @table(key: "configKey") {
+  configKey: String! @col(dataType: "varchar(32)")
+  requestCreditCost: Int! @default(value: 100)
+  usdCentsPerCredit: Int! @default(value: 1)
+  updatedByUid: String @col(dataType: "varchar(128)")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+# 2nd-degree contact Request -> Approval mutual exchange table
+type ContactRequest
+  @table(key: ["requesterUid", "targetUid"])
+  @index(fields: ["targetUid", "status"])
+  @index(fields: ["requesterUid", "status"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  requester: UserProfile! @ref(fields: "requesterUid", references: "uid")
+  requesterUid: String!
+  target: UserProfile! @ref(fields: "targetUid", references: "uid")
+  targetUid: String!
+  bridgeUser: UserProfile! @ref(fields: "bridgeUid", references: "uid")
+  bridgeUid: String!
+  requesterCard: UserCard @ref(fields: "requesterCardId", references: "id")
+  requesterCardId: UUID
+  targetCard: UserCard! @ref(fields: "targetCardId", references: "id")
+  targetCardId: UUID!
+  status: ContactRequestStatus! @default(value: PENDING)
+  creditsCharged: Int! @default(value: 0)
+  message: String @col(dataType: "varchar(280)")
+  requestedAt: Timestamp! @default(expr: "request.time")
+  respondedAt: Timestamp
+}

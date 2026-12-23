@@ -1,0 +1,5 @@
+connectorId: "tagme-default"
+generate:
+  javascriptSdk:
+    outputDir: "../../mobile/src/generated/dataconnect"
+    package: "@tagme/dataconnect"

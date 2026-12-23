@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "识别所选名片照片。",
+    "NSPhotoLibraryAddUsageDescription": "将带二维码的名片保存至相册。",
+    "NSCameraUsageDescription": "使用相机拍摄名片或扫描对方的名片二维码。",
+    "NSLocationWhenInUseUsageDescription": "使用应用时，根据你的位置按方向统计附近的一度和二度人脉。",
+    "NSContactsUsageDescription": "访问通讯录以保存扫描的名片。"
+  }
+}

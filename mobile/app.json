@@ -1,0 +1,94 @@
+{
+  "expo": {
+    "name": "TagMe",
+    "slug": "tagme",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "tagme",
+    "userInterfaceStyle": "light",
+    "locales": {
+      "ko": "./locales/ko.json",
+      "en": "./locales/en.json",
+      "ja": "./locales/ja.json",
+      "zh-Hans": "./locales/zh-Hans.json",
+      "zh-Hant": "./locales/zh-Hant.json",
+      "id": "./locales/id.json",
+      "es": "./locales/es.json",
+      "fr": "./locales/fr.json",
+      "ar": "./locales/ar.json"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "tagme.bazier.stage",
+      "infoPlist": {
+        "NSPhotoLibraryAddUsageDescription": "QR을 포함한 내 명함 이미지를 사진 앱에 저장합니다.",
+        "NSPhotoLibraryUsageDescription": "선택한 명함 사진의 정보를 읽습니다.",
+        "NSCameraUsageDescription": "종이 명함 텍스트 인식(OCR) 및 QR 코드 스캔을 위해 카메라 권한이 필요합니다.",
+        "NSLocationWhenInUseUsageDescription": "앱을 사용하는 동안 내 위치를 기준으로 주변 1촌과 2촌의 방향별 인원수를 표시합니다.",
+        "NSContactsUsageDescription": "인식한 명함을 기기 연락처에 저장하기 위해 연락처 권한이 필요합니다."
+      }
+    },
+    "android": {
+      "package": "tagme.bazier.stage",
+      "googleServicesFile": "../google-services.json",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_SMS",
+        "android.permission.RECEIVE_SMS",
+        "android.permission.SEND_SMS"
+      ],
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.WRITE_CONTACTS",
+        "android.permission.READ_CONTACTS"
+      ]
+    },
+    "plugins": [
+      ["expo-image-picker", {
+        "photosPermission": "선택한 명함 사진의 정보를 읽습니다.",
+        "cameraPermission": "종이 명함 촬영에 카메라를 사용합니다.",
+        "microphonePermission": false
+      }],
+      ["expo-media-library", {
+        "photosPermission": "선택한 명함 사진의 정보를 읽습니다.",
+        "savePhotosPermission": "QR을 포함한 내 명함 이미지를 사진 앱에 저장합니다.",
+        "granularPermissions": []
+      }],
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "supportedLocales": ["ko", "en", "ja", "zh-Hans", "zh-Hant", "id", "es", "fr", "ar"]
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "명함 촬영 및 QR 코드 인식을 위해 카메라를 사용합니다."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "앱을 사용하는 동안 내 위치를 기준으로 주변 1촌과 2촌의 방향별 인원수를 표시합니다.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "TagMe",
+      "shortName": "TagMe",
+      "themeColor": "#C41230",
+      "backgroundColor": "#F7F7F7"
+    },
+    "extra": {
+      "firebaseProjectId": "tagme-fe380"
+    }
+  }
+}

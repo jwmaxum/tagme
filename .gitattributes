@@ -1,0 +1,2 @@
+# Preserve vCard line endings when downloading samples directly from GitHub.
+*.vcf -text

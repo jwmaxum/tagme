@@ -1,0 +1,141 @@
+rules_version = '2';
+
+// Profiles, consents and card edits are validated and written atomically by
+// accountCard. The Admin SDK bypasses these rules. Never grant direct writes
+// here: a client must not be able to introduce plaintext or replace a ciphertext.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns a path-scoped resource (/{uid})
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // Check if the authenticated user owns a document via its ownerUid field
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.ownerUid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Enforce strict schema allowlist (prevents schema pollution & privilege fields)
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string
+            && data[field].size() >= minLen
+            && data[field].size() <= maxLen);
+    }
+
+    function isRecent(ts) {
+      return ts is timestamp
+        && ts >= request.time - duration.value(5, 'm')
+        && ts <= request.time + duration.value(5, 'm');
+    }
+
+    function isValidBlock(data, ownerUid, blockedUid) {
+      return hasOnlyAllowedFields([
+          'blockedUid',
+          'reason',
+          'createdAt'
+        ])
+        && hasRequiredFields([
+          'blockedUid',
+          'createdAt'
+        ])
+        && data.blockedUid is string
+        && data.blockedUid.size() > 0
+        && data.blockedUid.size() <= 128
+        && data.blockedUid == blockedUid
+        && blockedUid != ownerUid
+        && isValidOptionalString(data, 'reason', 0, 255)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+      match /consents/{consentId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /blocks/{blockedUid} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && isValidBlock(request.resource.data, uid, blockedUid)
+          && isRecent(request.resource.data.createdAt);
+        allow update: if false;
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    match /publicCards/{cardId} {
+      allow read: if isDocOwner();
+      allow write: if false;
+    }
+
+    // Owner and mutual contact views go through authorized callable functions.
+    match /privateContacts/{cardId} {
+      allow read, write: if false;
+    }
+
+    // 6. Real-time 1st-degree mutual connection snapshots (server-only writes)
+    match /connections/{connectionId} {
+      allow read: if isAuthenticated()
+        && request.auth.uid in resource.data.participantUids;
+      allow write: if false;
+    }
+
+    // 7. Real-time credit wallet balance snapshots (server-only writes)
+    match /wallets/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    // 8. Paid 2nd-degree contact unlock receipts (server-only writes)
+    match /unlockReceipts/{receiptId} {
+      allow read: if isAuthenticated()
+        && request.auth.uid == resource.data.requesterUid;
+      allow write: if false;
+    }
+
+    // 9. Short-lived QR session metadata (server-only writes)
+    match /qrSessions/{tokenId} {
+      allow read: if isAuthenticated()
+        && request.auth.uid == resource.data.ownerUid;
+      allow write: if false;
+    }
+
+    // 10. Admin-configurable credit pricing singleton (0..1000 Credits, 1 cent = 1 Credit)
+    //     Mutated exclusively via Admin Cloud Function `updateAdminPricingConfig`.
+    match /appConfig/pricing {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // 11. 2nd-degree Request -> Approval mutual contact exchange records
+    //     Mutated exclusively via Cloud Functions `requestSecondDegreeContact`
+    //     and `respondToContactRequest`.
+    match /contactRequests/{requestId} {
+      allow read: if isAuthenticated()
+        && (request.auth.uid == resource.data.requesterUid
+            || request.auth.uid == resource.data.targetUid);
+      allow write: if false;
+    }
+
+    // 12. Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

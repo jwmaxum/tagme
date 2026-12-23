@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+functions/lib/
+
+# Environment & local secrets
+.env
+.env.local
+mobile/.env
+mobile/.env.local
+mobile/.env.staging.local
+functions/.secret.local
+.env.*
+!.env.example
+!.env.*.example
+google-services*.json
+GoogleService-Info*.plist
+*firebase-adminsdk*.json
+*service-account*.json
+*.pem
+*.key
+
+# Local reference material and setup notes
+/!DOCTYPE html.txt
+/Firebase 셋업.txt
+
+# Firebase debug & emulator artifacts
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+.firebase/
+
+# Expo / Mobile build artifacts
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/android/
+mobile/ios/
+mobile/build/
+mobile/modules/*/android/build/
+.gradle/
+*.keystore
+*.jks
+*.p12
+*.aab
+*.apk
+credentials.json
+.android-build/

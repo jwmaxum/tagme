@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "辨識所選名片照片。",
+    "NSPhotoLibraryAddUsageDescription": "將含 QR 碼的名片儲存至相簿。",
+    "NSCameraUsageDescription": "使用相機拍攝名片或掃描對方的名片 QR Code。",
+    "NSLocationWhenInUseUsageDescription": "使用應用程式時，依你的位置分方向統計附近的一度和二度人脈。",
+    "NSContactsUsageDescription": "取用聯絡人以儲存掃描的名片。"
+  }
+}

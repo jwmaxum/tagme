@@ -1,0 +1,298 @@
+# TagMe — Authorized SQL Connect Queries
+
+# 1. Authenticated user's own profile & consent records
+query GetMyProfile @auth(level: USER) {
+  userProfile(key: { uid_expr: "auth.uid" }) {
+    uid
+    displayName
+    email
+    avatarUrl
+    allowSecondDegreeUnlock
+    createdAt
+    updatedAt
+  }
+  userConsents(where: { userUid: { eq_expr: "auth.uid" } }) {
+    consentType
+    policyVersion
+    accepted
+    acceptedAt
+    revokedAt
+  }
+  creditWallet(key: { userUid_expr: "auth.uid" }) {
+    balance
+    updatedAt
+  }
+}
+
+# 2. Authenticated user's own business cards
+query GetMyCards @auth(level: USER) {
+  userCards(
+    where: { ownerId: { eq_expr: "auth.uid" } }
+    orderBy: [{ isPrimary: DESC }, { updatedAt: DESC }]
+  ) {
+    id
+    ownerId
+    name
+    title
+    department
+    company
+    phone
+    email
+    website
+    address
+    locationTag
+    locationLat
+    locationLng
+    originalImagePath
+    qrCardImagePath
+    qrSignatureVersion
+    isPrimary
+    createdAt
+    updatedAt
+  }
+}
+
+# 3. Authenticated user's block list
+query GetMyBlockedUsers @auth(level: USER) {
+  userBlocks(
+    where: { blockerUid: { eq_expr: "auth.uid" } }
+    orderBy: [{ createdAt: DESC }]
+  ) {
+    blockedUid
+    reason
+    createdAt
+    blocked {
+      uid
+      displayName
+    }
+  }
+}
+
+# 4. Authenticated user's 1st-degree (MUTUAL) connections, excluding any bilateral block.
+# Uses Native SQL for symmetric peer lookup + bilateral block filtering.
+query GetMyFirstDegreeConnections @auth(level: USER) {
+  connections: _select(
+    sql: """
+      WITH my_edges AS (
+        SELECT
+          ce.id AS exchange_id,
+          CASE WHEN ce.user_a_uid = $1 THEN ce.user_b_uid ELSE ce.user_a_uid END AS peer_uid,
+          CASE WHEN ce.user_a_uid = $1 THEN ce.b_card_id ELSE ce.a_card_id END AS peer_card_id,
+          ce.location_tag,
+          ce.met_lat,
+          ce.met_lng,
+          ce.updated_at AS connected_at
+        FROM card_exchange ce
+        WHERE ce.status = 'MUTUAL'
+          AND (ce.user_a_uid = $1 OR ce.user_b_uid = $1)
+      )
+      SELECT
+        e.exchange_id,
+        e.peer_uid,
+        e.location_tag,
+        e.met_lat,
+        e.met_lng,
+        e.connected_at,
+        c.id AS card_id,
+        c.name,
+        c.title,
+        c.department,
+        c.company,
+        c.phone,
+        c.email,
+        c.website,
+        c.address
+      FROM my_edges e
+      JOIN user_card c
+        ON c.id = COALESCE(
+          e.peer_card_id,
+          (
+            SELECT uc.id
+            FROM user_card uc
+            WHERE uc.owner_id = e.peer_uid
+            ORDER BY uc.is_primary DESC, uc.updated_at DESC
+            LIMIT 1
+          )
+        )
+      WHERE NOT EXISTS (
+        SELECT 1
+        FROM user_block ub
+        WHERE (ub.blocker_uid = $1 AND ub.blocked_uid = e.peer_uid)
+           OR (ub.blocker_uid = e.peer_uid AND ub.blocked_uid = $1)
+      )
+      ORDER BY e.connected_at DESC
+    """
+    params: [{ _expr: "auth.uid" }]
+  )
+}
+
+# 5. Authenticated user's 2nd-degree network (STRICTLY MUTUAL OVERLAP ONLY).
+# Security invariants enforced in SQL:
+# - Only exposes users reachable through >= 1 MUTUAL 1st-degree bridge.
+# - Excludes self, existing 1st-degree peers, and any bilaterally blocked user
+#   (whether blocked by me, target, or bridge).
+# - NEVER returns raw phone or email unless an active second_degree_unlock record exists.
+query GetMyMutualSecondDegreeNetwork @auth(level: USER) {
+  candidates: _select(
+    sql: """
+      WITH my_first_degree AS (
+        SELECT
+          CASE WHEN ce.user_a_uid = $1 THEN ce.user_b_uid ELSE ce.user_a_uid END AS bridge_uid
+        FROM card_exchange ce
+        WHERE ce.status = 'MUTUAL'
+          AND (ce.user_a_uid = $1 OR ce.user_b_uid = $1)
+          AND NOT EXISTS (
+            SELECT 1 FROM user_block ub
+            WHERE (ub.blocker_uid = $1 AND ub.blocked_uid = CASE WHEN ce.user_a_uid = $1 THEN ce.user_b_uid ELSE ce.user_a_uid END)
+               OR (ub.blocker_uid = CASE WHEN ce.user_a_uid = $1 THEN ce.user_b_uid ELSE ce.user_a_uid END AND ub.blocked_uid = $1)
+          )
+      ),
+      second_hop AS (
+        SELECT
+          m.bridge_uid,
+          CASE WHEN ce2.user_a_uid = m.bridge_uid THEN ce2.user_b_uid ELSE ce2.user_a_uid END AS target_uid
+        FROM my_first_degree m
+        JOIN card_exchange ce2
+          ON ce2.status = 'MUTUAL'
+         AND (ce2.user_a_uid = m.bridge_uid OR ce2.user_b_uid = m.bridge_uid)
+      ),
+      filtered_second_hop AS (
+        SELECT
+          sh.target_uid,
+          ARRAY_AGG(DISTINCT sh.bridge_uid) AS bridge_uids,
+          COUNT(DISTINCT sh.bridge_uid)::INT AS mutual_count
+        FROM second_hop sh
+        WHERE sh.target_uid <> $1
+          AND sh.target_uid NOT IN (SELECT bridge_uid FROM my_first_degree)
+          AND NOT EXISTS (
+            SELECT 1 FROM user_block ub
+            WHERE (ub.blocker_uid = $1 AND ub.blocked_uid = sh.target_uid)
+               OR (ub.blocker_uid = sh.target_uid AND ub.blocked_uid = $1)
+               OR (ub.blocker_uid = sh.bridge_uid AND ub.blocked_uid = sh.target_uid)
+               OR (ub.blocker_uid = sh.target_uid AND ub.blocked_uid = sh.bridge_uid)
+          )
+        GROUP BY sh.target_uid
+      )
+      SELECT
+        f.target_uid,
+        f.bridge_uids,
+        f.mutual_count,
+        up.allow_second_degree_unlock,
+        c.id AS card_id,
+        c.name,
+        c.title,
+        c.department,
+        c.company,
+        c.location_tag,
+        (sdu.id IS NOT NULL) AS is_unlocked,
+        CASE WHEN sdu.id IS NOT NULL THEN c.phone ELSE NULL END AS unlocked_phone,
+        CASE WHEN sdu.id IS NOT NULL THEN c.email ELSE NULL END AS unlocked_email,
+        sdu.unlocked_at
+      FROM filtered_second_hop f
+      JOIN user_profile up ON up.uid = f.target_uid
+      JOIN user_consent uc_net
+        ON uc_net.user_uid = f.target_uid
+       AND uc_net.consent_type = 'NETWORK_SHARING'
+       AND uc_net.accepted = TRUE
+       AND uc_net.revoked_at IS NULL
+      JOIN LATERAL (
+        SELECT uc.*
+        FROM user_card uc
+        WHERE uc.owner_id = f.target_uid
+        ORDER BY uc.is_primary DESC, uc.updated_at DESC
+        LIMIT 1
+      ) c ON TRUE
+      LEFT JOIN second_degree_unlock sdu
+        ON sdu.requester_uid = $1
+       AND sdu.target_uid = f.target_uid
+      ORDER BY f.mutual_count DESC, c.name ASC
+    """
+    params: [{ _expr: "auth.uid" }]
+  )
+}
+
+# 6. Authenticated user's credit ledger & unlock history
+query GetMyCreditHistory @auth(level: USER) {
+  creditLedgers(
+    where: { userUid: { eq_expr: "auth.uid" } }
+    orderBy: [{ createdAt: DESC }]
+    limit: 50
+  ) {
+    id
+    entryType
+    delta
+    balanceAfter
+    productId
+    storePlatform
+    createdAt
+  }
+  secondDegreeUnlocks(
+    where: { requesterUid: { eq_expr: "auth.uid" } }
+    orderBy: [{ unlockedAt: DESC }]
+    limit: 50
+  ) {
+    id
+    targetUid
+    bridgeUid
+    creditsSpent
+    unlockedAt
+    targetCard {
+      id
+      name
+      company
+      title
+      phone
+      email
+    }
+  }
+}
+
+# 7. Active admin pricing config (0..1000 Credits, 1 cent = 1 Credit)
+query GetAppPricingConfig
+  @auth(
+    level: USER
+    insecureReason: "Singleton credit pricing config is intentionally readable by all authenticated users."
+  ) {
+  appPricingConfig(key: { configKey: "default" }) {
+    configKey
+    requestCreditCost
+    usdCentsPerCredit
+    updatedAt
+  }
+}
+
+# 8. Authenticated user's sent & received 2nd-degree contact exchange requests
+query GetMyContactRequests @auth(level: USER) {
+  sent: contactRequests(
+    where: { requesterUid: { eq_expr: "auth.uid" } }
+    orderBy: [{ requestedAt: DESC }]
+    limit: 50
+  ) {
+    id
+    targetUid
+    bridgeUid
+    targetCardId
+    status
+    creditsCharged
+    message
+    requestedAt
+    respondedAt
+  }
+  received: contactRequests(
+    where: { targetUid: { eq_expr: "auth.uid" } }
+    orderBy: [{ requestedAt: DESC }]
+    limit: 50
+  ) {
+    id
+    requesterUid
+    bridgeUid
+    requesterCardId
+    targetCardId
+    status
+    creditsCharged
+    message
+    requestedAt
+    respondedAt
+  }
+}
+

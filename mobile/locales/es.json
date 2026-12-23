@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Leer los datos de la foto de tarjeta seleccionada.",
+    "NSPhotoLibraryAddUsageDescription": "Guardar la tarjeta con QR en Fotos.",
+    "NSCameraUsageDescription": "TagMe usa la cámara para fotografiar tarjetas y escanear códigos QR de otras personas.",
+    "NSLocationWhenInUseUsageDescription": "Mientras usas la aplicación, tu ubicación permite contar contactos cercanos de primer y segundo grado por dirección.",
+    "NSContactsUsageDescription": "TagMe accede a tus contactos para guardar la tarjeta que escaneaste."
+  }
+}

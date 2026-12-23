@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Read the details in the card photo you select.",
+    "NSPhotoLibraryAddUsageDescription": "Save your card with its QR code to Photos.",
+    "NSCameraUsageDescription": "TagMe uses the camera to photograph cards and scan another person’s QR code.",
+    "NSLocationWhenInUseUsageDescription": "While the app is in use, your location helps count nearby first- and second-degree connections by direction.",
+    "NSContactsUsageDescription": "TagMe accesses your contacts to save the business card you scanned."
+  }
+}
